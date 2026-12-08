@@ -1,10 +1,9 @@
 {
-  "repo": "https://github.com/jason-liu-4980/linux-udx710.git",
+  "repo": "https://github.com/lbr77/linux-udx710.git",
   "upstream": "https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git",
   "upstream_tag": "v7.3",
   "upstream_commit": "c03c1a14507dfaf8b856c2608f9ac216021fc222",
-  "commit": "14658d97220a06e34976d703e167073462390c78",
-  "archive": "linux-7.3.0-sy108-14658d97220a.tar.gz",
-  "version": "7.3.0",
-  "sha256": "41352bb0e5fd3aac1cf7b50da0c08c2f7527da03760d3dde440f688d4e82b62a"
+  "commit": "0070845f52f309474a5070e14429e91568f8be07",
+  "archive": "linux-7.3.0-sy108-0070845f52f3.tar.gz",
+  "version": "7.3.0"
 }
