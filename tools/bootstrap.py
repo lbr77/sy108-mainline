@@ -14,13 +14,22 @@ from workspace import PROJECT, OPENWRT, LINUX, IMAGE, docker, run, _host_platfor
 
 
 def checkout(url, commit, destination):
-    if destination.exists():
-        subprocess.run(['git', '-C', str(destination), 'cat-file', '-e', commit + '^{commit}'], check=True)
-        return
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    subprocess.run(['git', 'init', str(destination)], check=True)
-    subprocess.run(['git', '-C', str(destination), 'remote', 'add', 'origin', url], check=True)
-    subprocess.run(['git', '-C', str(destination), 'fetch', '--depth=1', '--no-tags', 'origin', commit], check=True)
+    have_commit = False
+    if destination.exists() and (destination / '.git').exists():
+        probe = subprocess.run(['git', '-C', str(destination), 'cat-file', '-e', commit + '^{commit}'],
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        have_commit = probe.returncode == 0
+        if have_commit:
+            return
+    # A cache-restored directory (dl/, staging_dir/) without .git, or a shallow
+    # clone missing the target commit, must still bootstrap correctly: keep the
+    # payload directories, establish or repair the git metadata in place.
+    destination.mkdir(parents=True, exist_ok=True)
+    if not (destination / '.git').exists():
+        subprocess.run(['git', 'init', str(destination)], check=True)
+        subprocess.run(['git', '-C', str(destination), 'remote', 'add', 'origin', url], check=True)
+    if not have_commit:
+        subprocess.run(['git', '-C', str(destination), 'fetch', '--depth=1', '--no-tags', 'origin', commit], check=True)
     subprocess.run(['git', '-C', str(destination), 'checkout', '--detach', commit], check=True)
 
 

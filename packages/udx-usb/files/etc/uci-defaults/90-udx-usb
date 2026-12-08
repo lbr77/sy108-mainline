@@ -40,7 +40,7 @@ fi
 	echo 'udx-usb: usbmgmt must reference its dedicated bridge' >&2
 	exit 1
 }
-for port in uncm0; do
+for port in uncm0 uecm0; do
 	case " $(uci -q get "network.$usb_section.ports" || true) " in
 		*" $port "*) ;;
 		*) uci add_list "network.$usb_section.ports=$port";;

@@ -192,7 +192,9 @@ g_profile() {
 	case "$PROFILE" in
 		ncm) FUNCTIONS=ncm; PID=0x0105; PAMU3=1 ;;
 		ncm-software) FUNCTIONS=ncm; PID=0x0105; PAMU3=0 ;;
-		*) g_error 'profile must be ncm or ncm-software'; return 64 ;;
+		ecm) FUNCTIONS=ecm; PID=0x0106; PAMU3=0 ;;
+		ncm-ecm) FUNCTIONS='ncm ecm'; PID=0x0107; PAMU3=1 ;;
+		*) g_error 'profile must be ncm, ncm-software, ecm or ncm-ecm'; return 64 ;;
 	esac
 	case "$ACM" in
 		0) ;;
@@ -263,19 +265,38 @@ g_lock() {
 	if [ "${1:-}" = wait ]; then flock -w 10 -x 9; else flock -n -x 9; fi || { g_error 'another USB operation is active'; return 75; }
 }
 
+g_net_ifname() {
+	case "$1" in
+		ncm) echo 'uncm%d' ;;
+		ecm) echo 'uecm%d' ;;
+	esac
+}
+
+g_net_expected() {
+	case "$1" in
+		ncm) echo uncm0 ;;
+		ecm) echo uecm0 ;;
+	esac
+}
+
 g_net_function() {
-	local dir=$UDX_G/functions/ncm.usb0
+	local kind=$1
+	local dir=$UDX_G/functions/$kind.usb0
 	g_mkdir "$dir" || return 1
-	g_write "$dir/ifname" 'uncm%d' || return 1
+	g_write "$dir/ifname" "$(g_net_ifname "$kind")" || return 1
 	g_write "$dir/dev_addr" "$DEV_MAC" || return 1
 	g_write "$dir/host_addr" "$HOST_MAC" || return 1
-	g_write "$dir/max_segment_size" 1514 || return 1
-	g_write "$dir/pamu3" "$PAMU3" || return 1
-	# Windows UsbNcm.sys matches MS_COMP_WINNCM. WINUSB would select
-	# Winusb.sys and would not expose this function as a network adapter.
-	g_write "$dir/os_desc/interface.ncm/compatible_id" WINNCM || return 1
-	g_write "$dir/os_desc/interface.ncm/sub_compatible_id" '' || return 1
-	g_link "$dir" "$UDX_G/configs/c.1/ncm.usb0"
+	if [ "$kind" = ncm ]; then
+		g_write "$dir/max_segment_size" 1514 || return 1
+		g_write "$dir/pamu3" "$PAMU3" || return 1
+		# Windows UsbNcm.sys matches MS_COMP_WINNCM. WINUSB would select
+		# Winusb.sys and would not expose this function as a network adapter.
+		g_write "$dir/os_desc/interface.ncm/compatible_id" WINNCM || return 1
+		g_write "$dir/os_desc/interface.ncm/sub_compatible_id" '' || return 1
+	else
+		g_write "$dir/qmult" 8 2>/dev/null || true
+	fi
+	g_link "$dir" "$UDX_G/configs/c.1/$kind.usb0"
 }
 
 g_create() {
@@ -284,7 +305,8 @@ g_create() {
 	[ "${IDENTITY_SOURCE:-}" != diagnostic-fallback ] || g_error "factory serial unavailable ($IDENTITY_REASON); using generic diagnostic identity"
 	[ ! -e "$UDX_G" ] || return 1
 	# Refuse conflicting names before changing the intended gadget.
-	for expected in uncm0; do
+	for kind in $FUNCTIONS; do
+		expected=$(g_net_expected "$kind")
 		[ ! -e "$UDX_NET_CLASS/$expected" ] || { g_error "interface $expected already exists"; return 1; }
 	done
 	g_mkdir "$UDX_G" || return 1
@@ -326,7 +348,7 @@ g_create() {
 	[ "$(g_read "$UDX_G/UDC")" = "$UDX_UDC" ] || return 1
 	g_boot_mark 'event=udc-bind-done'
 	for kind in $FUNCTIONS; do
-		expected=uncm0
+		expected=$(g_net_expected "$kind")
 		actual=$(g_read "$UDX_G/functions/$kind.usb0/ifname") || return 1
 		[ "$actual" = "$expected" ] || { g_error "unexpected interface $actual"; return 1; }
 	done
@@ -342,12 +364,12 @@ g_destroy() {
 		"$UDX_UDC") g_write "$UDX_G/UDC" '' || return 1;;
 		*) g_error 'owned gadget is bound to an unexpected controller'; return 1;;
 	esac
-	for path in "$UDX_G/os_desc/c.1" "$UDX_G/configs/c.1/acm.maint" \
-		"$UDX_G/configs/c.1/ncm.usb0"; do
-		[ ! -L "$path" ] || g_unlink "$path" || return 1
+	local link
+	for link in "$UDX_G/os_desc/c.1" "$UDX_G"/configs/c.1/*.usb0 "$UDX_G/configs/c.1/acm.maint"; do
+		[ ! -L "$link" ] || g_unlink "$link" || return 1
 	done
 	for path in "$UDX_G/configs/c.1/strings/0x409" "$UDX_G/configs/c.1" \
-		"$UDX_G/functions/acm.maint" "$UDX_G/functions/ncm.usb0" \
+		"$UDX_G"/functions/*.usb0 "$UDX_G/functions/acm.maint" \
 		"$UDX_G/strings/0x409"; do
 		[ ! -d "$path" ] || g_rmdir "$path" || return 1
 	done
