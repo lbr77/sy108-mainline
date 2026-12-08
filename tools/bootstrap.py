@@ -80,6 +80,15 @@ def main():
     subprocess.run([sys.executable, str(PROJECT / 'tools/build/kernel-source.py')], check=True)
     run(['sh', '-c', 'test -e dl || ln -s /downloads dl; ./scripts/feeds update -a'])
     run(['./scripts/feeds', 'install', '-a'])
+    # glib2's meson auto-detects libelf: a warm-cache rebuild can race elfutils
+    # restaging and fail on libelf.h. gresource-tool's ELF use is desktop-only;
+    # pin the feature off so detection is deterministic regardless of timing.
+    glib_mk = tree / 'feeds/packages/libs/glib2/Makefile'
+    glib_src = glib_mk.read_text()
+    if '-Dlibelf=' not in glib_src:
+        glib_mk.write_text(glib_src.replace(
+            'MESON_ARGS += $(COMP_ARGS)',
+            'MESON_ARGS += $(COMP_ARGS) -Dlibelf=disabled', 1))
     expected = {
         'upstream_commit': lock['upstream_commit'],
         'integration_sha256': digest.hexdigest(),
