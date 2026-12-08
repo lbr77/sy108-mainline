@@ -4,6 +4,7 @@
 from pathlib import Path
 import argparse
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -13,7 +14,7 @@ from workspace import PROJECT, OUT, OPENWRT, run
 
 p = argparse.ArgumentParser(description=__doc__)
 p.add_argument('profile', choices=('main', 'recovery'))
-p.add_argument('--jobs', type=int, default=6)
+p.add_argument('--jobs', type=int, default=int(os.environ.get('SY108_JOBS', 6)))
 p.add_argument('--configure-only', action='store_true')
 a = p.parse_args()
 tree = OPENWRT
