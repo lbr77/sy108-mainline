@@ -2,6 +2,7 @@
 """Public build paths and container invocation."""
 from pathlib import Path
 import os
+import platform
 import subprocess
 
 PROJECT = Path(__file__).resolve().parents[2]
@@ -18,6 +19,9 @@ LINUX = Path(
 IMAGE = os.environ.get('SY108_BUILD_IMAGE', 'sy108-build:25.12.5')
 
 
+def _host_platform():
+    return 'linux/amd64' if platform.machine().lower() in ('x86_64','amd64') else 'linux/arm64'
+
 def docker():
     command = [os.environ.get('SY108_DOCKER', 'docker')]
     if os.environ.get('SY108_DOCKER_CONTEXT'):
@@ -33,7 +37,7 @@ def container(arguments, offline=False, root=False):
         'run',
         '--rm',
         '--platform',
-        'linux/arm64',
+        _host_platform(),
         '--user',
         '0:0' if root else f'{os.getuid()}:{os.getgid()}',
         '--network',

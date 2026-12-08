@@ -45,7 +45,7 @@ def main():
     if not a.skip_container:
         subprocess.run(
             docker() + [
-                'build', '--platform', 'linux/arm64', '-t', IMAGE,
+                'build', '--platform', _host_platform(), '-t', IMAGE,
                 '-f', str(PROJECT / 'containers/Dockerfile'), str(PROJECT / 'containers'),
             ],
             check=True,

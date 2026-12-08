@@ -1,0 +1,107 @@
+name: Build sy108 firmware
+
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: 'main / recovery / both'
+        default: 'both'
+        type: choice
+        options: [both, main, recovery]
+
+concurrency:
+  group: sy108-fw
+  cancel-in-progress: true
+
+jobs:
+  main:
+    if: github.event.inputs.profile != 'recovery'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /opt/hostedtoolcache/CodeQL || true
+          docker image prune -af 2>/dev/null || true
+          df -h /
+
+      - name: Cache build outputs
+        uses: actions/cache@v4
+        with:
+          path: |
+            out/ccache
+            out/downloads
+            out/openwrt-build/dl
+            out/openwrt-build/staging_dir
+          key: sy108-main-${{ github.sha }}
+          restore-keys: sy108-main-
+
+      - name: Bootstrap
+        run: python3 tools/bootstrap.py
+        timeout-minutes: 120
+
+      - name: Build main
+        run: python3 tools/build/firmware.py main
+        timeout-minutes: 330
+
+      - name: Upload artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: main-images
+          path: out/images/main/
+          retention-days: 14
+          if-no-files-found: warn
+
+      - name: Upload build log tail
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: main-log
+          path: |
+            out/openwrt-build/logs/
+          retention-days: 7
+          if-no-files-found: ignore
+
+  recovery:
+    if: github.event.inputs.profile != 'main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /opt/hostedtoolcache/CodeQL || true
+          docker image prune -af 2>/dev/null || true
+          df -h /
+
+      - name: Cache build outputs
+        uses: actions/cache@v4
+        with:
+          path: |
+            out/ccache
+            out/downloads
+            out/openwrt-build/dl
+            out/openwrt-build/staging_dir
+          key: sy108-recovery-${{ github.sha }}
+          restore-keys: sy108-recovery-
+
+      - name: Bootstrap
+        run: python3 tools/bootstrap.py
+        timeout-minutes: 120
+
+      - name: Build recovery
+        run: python3 tools/build/firmware.py recovery
+        timeout-minutes: 330
+
+      - name: Upload artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: recovery-images
+          path: out/images/recovery/
+          retention-days: 14
+          if-no-files-found: warn
