@@ -3,7 +3,7 @@
   "upstream": "https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git",
   "upstream_tag": "v7.3",
   "upstream_commit": "c03c1a14507dfaf8b856c2608f9ac216021fc222",
-  "commit": "0070845f52f309474a5070e14429e91568f8be07",
-  "archive": "linux-7.3.0-sy108-0070845f52f3.tar.gz",
+  "commit": "4a08f7815aa9c9cba832517b4fde4ab946ebf796",
+  "archive": "linux-7.3.0-sy108-4a08f7815aa9.tar.gz",
   "version": "7.3.0"
 }
