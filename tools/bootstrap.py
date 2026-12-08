@@ -10,7 +10,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'lib'))
-from workspace import PROJECT, OPENWRT, LINUX, IMAGE, docker, run
+from workspace import PROJECT, OPENWRT, LINUX, IMAGE, docker, run, _host_platform
 
 
 def checkout(url, commit, destination):
